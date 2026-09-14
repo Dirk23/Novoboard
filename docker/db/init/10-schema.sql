@@ -104,7 +104,7 @@ CREATE TABLE `checklist_bundles`
     `conditions_json` json                                                NOT NULL DEFAULT (json_object()),
     `kind`            enum ('on','off','both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'on',
     PRIMARY KEY (`id`),
-    UNIQUE KEY `tenant_id` (`tenant_id`, `key_name`),
+    UNIQUE KEY `uniq_tenant_key` (`tenant_id`, `key_name`),
     CONSTRAINT `checklist_bundles_ibfk_1` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
@@ -152,7 +152,7 @@ CREATE TABLE `checklist_templates`
     `description` text COLLATE utf8mb4_unicode_ci,
     `is_active`   tinyint(1)                                                          NOT NULL DEFAULT '1',
     `color_hex`   char(7) COLLATE utf8mb4_unicode_ci                                  NOT NULL DEFAULT '#0d6efd',
-    `flow`        enum ('onboarding','offboarding','both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'both',
+    `flow`        enum ('onboarding','offboarding','change','both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'both',
     PRIMARY KEY (`id`),
     UNIQUE KEY `tenant_id` (`tenant_id`, `key_name`),
     CONSTRAINT `checklist_templates_ibfk_1` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`)
@@ -286,8 +286,10 @@ CREATE TABLE `employees`
     `eintritt`             date                                                     DEFAULT NULL,
     `austritt`             date                                                     DEFAULT NULL,
     `kontakt_json`         json   NOT NULL                                          DEFAULT (json_object()),
+    `show_email_on_pdf`    tinyint(1) NOT NULL                                      DEFAULT '1',
     `anrede`               enum ('Herr','Frau','Divers') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
     `titel`                varchar(100) COLLATE utf8mb4_unicode_ci                  DEFAULT NULL,
+    `facharzttitel`        text COLLATE utf8mb4_unicode_ci                           DEFAULT NULL,
     `geschlecht`           enum ('m','w','d') COLLATE utf8mb4_unicode_ci            DEFAULT NULL,
     `pate`                 varchar(200) COLLATE utf8mb4_unicode_ci                  DEFAULT NULL,
     PRIMARY KEY (`id`),
@@ -513,13 +515,14 @@ CREATE TABLE `processes`
     `id`           bigint                                                            NOT NULL AUTO_INCREMENT,
     `tenant_id`    bigint                                                            NOT NULL,
     `employee_id`  bigint                                                            NOT NULL,
-    `kind`         enum ('onboarding','offboarding') COLLATE utf8mb4_unicode_ci      NOT NULL,
+    `kind`         enum ('onboarding','offboarding','change') COLLATE utf8mb4_unicode_ci      NOT NULL,
     `status`       enum ('open','in_progress','archived') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',
     `assignee_id`  bigint                                                                     DEFAULT NULL,
     `planned_date` date                                                                       DEFAULT NULL,
     `created_by`   bigint                                                            NOT NULL,
     `created_at`   datetime                                                          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `meta_json`    json                                                              NOT NULL DEFAULT (json_object()),
+    `notes`        longtext COLLATE utf8mb4_unicode_ci                               NULL,
     PRIMARY KEY (`id`),
     KEY `tenant_id` (`tenant_id`),
     KEY `employee_id` (`employee_id`),
@@ -532,8 +535,6 @@ CREATE TABLE `processes`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci;
-
-
 
 # Tabellen-Dump role_permissions
 # ------------------------------------------------------------
@@ -900,7 +901,30 @@ CREATE TABLE `tenant_notification_rules`
     PRIMARY KEY (`id`),
     KEY `idx_rule_tenant` (`tenant_id`),
     KEY `idx_rule_evt` (`event_id`),
-    KEY `idx_rule_chan` (`channel_id`)
+    KEY `idx_rule_chan` (`channel_id`),
+    UNIQUE KEY `uniq_rule` (`tenant_id`, `event_id`, `channel_id`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
+
+
+
+# Tabellen-Dump tenant_notification_templates
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `tenant_notification_templates`;
+
+CREATE TABLE `tenant_notification_templates`
+(
+    `id`            bigint                                  NOT NULL AUTO_INCREMENT,
+    `tenant_id`     bigint                                  NOT NULL,
+    `event_key`     varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `subject_tpl`   text COLLATE utf8mb4_unicode_ci,
+    `body_html_tpl` mediumtext COLLATE utf8mb4_unicode_ci,
+    `is_active`     tinyint(1)                              NOT NULL DEFAULT '1',
+    `updated_at`    datetime                                NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uniq_tenant_event_tpl` (`tenant_id`, `event_key`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci;
@@ -1296,32 +1320,6 @@ CREATE TABLE `user_settings`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci;
-
-
-
-# Dump of view v_tenant_off_pdf_templates_effective
-# ------------------------------------------------------------
-
-DROP TABLE IF EXISTS `v_tenant_off_pdf_templates_effective`;
-DROP VIEW IF EXISTS `v_tenant_off_pdf_templates_effective`;
-
-CREATE ALGORITHM = UNDEFINED DEFINER =`adam`@`%` SQL SECURITY DEFINER VIEW `v_tenant_off_pdf_templates_effective`
-AS
-SELECT `off`.`tenant_id`            AS `tenant_id`,
-       coalesce(`off`.`logo_path`,
-                `onb`.`logo_path`)  AS `effective_logo_path`,
-       `off`.`header_html`          AS `header_html`,
-       `off`.`footer_html`          AS `footer_html`,
-       `off`.`back_html`            AS `back_html`,
-       `off`.`tasks_title`          AS `tasks_title`,
-       `off`.`date_format`          AS `date_format`,
-       `off`.`include_signature`    AS `include_signature`,
-       `off`.`signature_label`      AS `signature_label`,
-       `off`.`signature_date_label` AS `signature_date_label`,
-       `off`.`created_at`           AS `created_at`,
-       `off`.`updated_at`           AS `updated_at`
-FROM (`tenant_off_pdf_templates` `off`
-         left join `tenant_pdf_templates` `onb` on ((`onb`.`tenant_id` = `off`.`tenant_id`)));
 
 CREATE TABLE auth_throttle (
                                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
