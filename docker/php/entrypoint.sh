@@ -3,6 +3,11 @@ set -e
 
 cd /var/www/html
 
+# App-Image-Builds koennen storage nach dem Basis-Image erneut als root kopieren.
+# mPDF muss auch vorhandene Cache-Dateien als PHP-FPM-User schreiben koennen.
+mkdir -p /var/www/html/storage/tmp/mpdf
+chown -R www-data:www-data /var/www/html/storage/tmp/mpdf
+
 APP_TZ="${TZ:-Europe/Berlin}"
 echo "date.timezone=${APP_TZ}" > /usr/local/etc/php/conf.d/99-timezone.ini
 export TZ="${APP_TZ}"
