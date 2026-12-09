@@ -971,6 +971,32 @@ CREATE TABLE `tenant_off_pdf_templates`
     `created_at`           timestamp                               NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at`           timestamp                               NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`tenant_id`)
+)   ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
+
+
+# Tabellen-Dump tenant_chg_pdf_templates
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `tenant_chg_pdf_templates`;
+
+CREATE TABLE `tenant_chg_pdf_templates`
+(
+    `tenant_id`            bigint unsigned                         NOT NULL,
+    `logo_path`            varchar(255) COLLATE utf8mb4_unicode_ci          DEFAULT NULL,
+    `header_html`          mediumtext COLLATE utf8mb4_unicode_ci,
+    `footer_html`          mediumtext COLLATE utf8mb4_unicode_ci,
+    `back_html`            mediumtext COLLATE utf8mb4_unicode_ci,
+    `changes_title`        varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Neue Daten',
+    `tasks_title`          varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Erledigte Aufgaben',
+    `date_format`          varchar(64) COLLATE utf8mb4_unicode_ci  NOT NULL DEFAULT 'd.m.Y H:i',
+    `include_signature`    tinyint(1)                              NOT NULL DEFAULT '1',
+    `signature_label`      varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Unterschrift:',
+    `signature_date_label` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Datum:',
+    `created_at`           timestamp                               NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`           timestamp                               NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`tenant_id`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci;
